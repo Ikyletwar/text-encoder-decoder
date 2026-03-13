@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Encoder/Decoder</title>
+    <link href="https://cdn.tailwindcss.com" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #111820;
+            --bg-card: #151c27;
+            --bg-elevated: #1a2332;
+            --text-primary: #e6edf5;
+            --text-secondary: #8b98a8;
+            --text-muted: #5c6a7a;
+            --accent-primary: #00e5a0;
+            --accent-secondary: #00b880;
+            --accent-glow: rgba(0, 229, 160, 0.15);
+            --border-color: #243042;
+            --danger: #ff5c5c;
+            --warning: #ffb347;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Effects */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(0, 229, 160, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 160, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(150px);
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow-1 {
+            top: -200px;
+            right: -100px;
+            background: radial-gradient(circle, var(--accent-primary), transparent);
+        }
+
+        .bg-glow-2 {
+            bottom: -300px;
+            left: -200px;
+            background: radial-gradient(circle, #0066ff, transparent);
+            opacity: 0.2;
+        }
+
+        /* Main Container */
+        .main-container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* Header */
+        .app-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        .app-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .app-subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            font-weight: 400;
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(0, 229, 160, 0.3);
+        }
+
+        /* Label Styles */
+        .label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+        }
+
+        .label-icon {
+            width: 16px;
+            height: 16px;
+            color: var(--accent-primary);
+        }
+
+        /* Textarea Styles */
+        .text-area {
+            width: 100%;
+            min-height: 150px;
+            max-height: 400px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            resize: vertical;
+            transition: all 0.2s ease;
+            line-height: 1.6;
+        }
+
+        .text-area:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .text-area::placeholder {
+            color: var(--text-muted);
+        }
+
+        .text-area::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .text-area::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+            border-radius: 4px;
+        }
+
+        .text-area::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        .text-area::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Select Styles */
+        .select-wrapper {
+            position: relative;
+        }
+
+        .select-wrapper::after {
+            content: '';
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid var(--text-secondary);
+            pointer-events: none;
+        }
+
+        .select-input {
+            width: 100%;
+            padding: 0.875rem 2.5rem 0.875rem 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            appearance: none;
+            transition: all 0.2s ease;
+        }
+
+        .select-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .select-input option {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            padding: 0.5rem;
+        }
+
+        /* Button Styles */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.25rem;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: var(--bg-primary);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card);
+            border-color: var(--text-muted);
+        }
+
+        .btn-danger {
+            background: rgba(255, 92, 92, 0.15);
+            color: var(--danger);
+            border: 1px solid rgba(255, 92, 92, 0.3);
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 92, 92, 0.25);
+        }
+
+        .btn-icon {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Caesar Shift Control */
+        .shift-control {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            margin-top: 1rem;
+        }
+
+        .shift-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .shift-input {
+            width: 70px;
+            padding: 0.5rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            text-align: center;
+        }
+
+        .shift-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        .shift-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .shift-btn {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .shift-btn:hover {
+            background: var(--accent-primary);
+            color: var(--bg-primary);
+            border-color: var(--accent-primary);
+        }
+
+        /* Output Section */
+        .output-section {
+            position: relative;
+        }
+
+        .output-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .char-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 0.875rem 1.5rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--accent-primary);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--accent-primary);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast-icon {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-in {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+
+        .delay-1 { animation-delay: 0.1s; opacity: 0; }
+        .delay-2 { animation-delay: 0.2s; opacity: 0; }
+        .delay-3 { animation-delay: 0.3s; opacity: 0; }
+
+        /* Category Badge */
+        .category-badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            background: var(--accent-glow);
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--accent-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-left: auto;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 1rem;
+            }
+
+            .card {
+                padding: 1rem;
+            }
+
+            .text-area {
+                min-height: 120px;
+            }
+
+            .btn {
+                padding: 0.65rem 1rem;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Focus Visible */
+        :focus-visible {
+            outline: 2px solid var(--accent-primary);
+            outline-offset: 2px;
+        }
+
+        /* One-way indicator */
+        .oneway-notice {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: rgba(255, 179, 71, 0.1);
+            border: 1px solid rgba(255, 179, 71, 0.2);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: var(--warning);
+            margin-top: 0.75rem;
+        }
+
+        .oneway-icon {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Effects -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1 class="app-title">Text Encoder/Decoder</h1>
+            <p class="app-subtitle">Transformasi teks dengan berbagai metode encoding dan enkripsi</p>
+        </header>
+
+        <!-- Main Grid -->
+        <div class="grid gap-6 lg:grid-cols-2">
+            <!-- Input Section -->
+            <div class="card animate-in delay-1">
+                <label class="label">
+                    <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    Input Text
+                </label>
+                <textarea 
+                    id="inputText" 
+                    class="text-area" 
+                    placeholder="Masukkan teks yang ingin di-encode atau decode..."
+                    aria-label="Input text area"
+                ></textarea>
+
+                <!-- Encoding Selector -->
+                <div class="mt-6">
+                    <label class="label">
+                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        Encoding Method
+                    </label>
+                    <div class="select-wrapper">
+                        <select id="encodingMethod" class="select-input" aria-label="Select encoding method">
+                            <optgroup label="Basic Encoding">
+                                <option value="binary">Binary</option>
+                                <option value="hex">Hexadecimal</option>
+                                <option value="ascii">ASCII Code</option>
+                                <option value="unicode">Unicode</option>
+                            </optgroup>
+                            <optgroup label="Text Encoding">
+                                <option value="base64">Base64</option>
+                                <option value="url">URL Encoding</option>
+                                <option value="html">HTML Entity</option>
+                            </optgroup>
+                            <optgroup label="Cipher / Transformation">
+                                <option value="caesar">Caesar Cipher</option>
+                                <option value="rot13">ROT13</option>
+                                <option value="reverse">Reverse Text</option>
+                            </optgroup>
+                            <optgroup label="Hash (One-Way)">
+                                <option value="sha256">SHA-256</option>
+                                <option value="sha1">SHA-1</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <!-- Caesar Shift Control -->
+                    <div id="caesarControl" class="shift-control" style="display: none;">
+                        <span class="shift-label">Shift Amount:</span>
+                        <input type="number" id="shiftAmount" class="shift-input" value="3" min="1" max="25" aria-label="Caesar cipher shift amount">
+                        <div class="shift-buttons">
+                            <button type="button" class="shift-btn" onclick="adjustShift(-1)" aria-label="Decrease shift">-</button>
+                            <button type="button" class="shift-btn" onclick="adjustShift(1)" aria-label="Increase shift">+</button>
+                        </div>
+                    </div>
+
+                    <!-- One-way Notice -->
+                    <div id="onewayNotice" class="oneway-notice" style="display: none;">
+                        <svg class="oneway-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <span>Hash function - Cannot be decoded</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap gap-3 mt-6">
+                    <button id="encodeBtn" class="btn btn-primary flex-1" onclick="encodeText()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="16 18 22 12 16 6"></polyline>
+                            <polyline points="8 6 2 12 8 18"></polyline>
+                        </svg>
+                        Encode
+                    </button>
+                    <button id="decodeBtn" class="btn btn-secondary flex-1" onclick="decodeText()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="17 1 21 5 17 9"></polyline>
+                            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                            <polyline points="7 23 3 19 7 15"></polyline>
+                            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                        </svg>
+                        Decode
+                    </button>
+                </div>
+            </div>
+
+            <!-- Output Section -->
+            <div class="card animate-in delay-2">
+                <div class="output-info">
+                    <label class="label" style="margin-bottom: 0;">
+                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="4 17 10 11 4 5"></polyline>
+                            <line x1="12" y1="19" x2="20" y2="19"></line>
+                        </svg>
+                        Output
+                    </label>
+                    <span id="charCount" class="char-count">0 characters</span>
+                </div>
+                <textarea 
+                    id="outputText" 
+                    class="text-area" 
+                    placeholder="Hasil akan muncul di sini..."
+                    readonly
+                    aria-label="Output text area"
+                ></textarea>
+
+                <!-- Output Actions -->
+                <div class="flex flex-wrap gap-3 mt-6">
+                    <button id="copyBtn" class="btn btn-secondary flex-1" onclick="copyOutput()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        Copy
+                    </button>
+                    <button id="swapBtn" class="btn btn-secondary flex-1" onclick="swapTexts()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="17 1 21 5 17 9"></polyline>
+                            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                            <polyline points="7 23 3 19 7 15"></polyline>
+                            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                        </svg>
+                        Swap
+                    </button>
+                    <button id="clearBtn" class="btn btn-danger" onclick="clearAll()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Method Info -->
+        <div class="card mt-6 animate-in delay-3">
+            <div class="flex items-start gap-4">
+                <div style="flex-shrink: 0; padding: 0.75rem; background: var(--accent-glow); border-radius: 10px;">
+                    <svg style="width: 24px; height: 24px; color: var(--accent-primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="methodTitle" style="font-size: 1rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;">Binary Encoding</h3>
+                    <p id="methodDesc" style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">Mengkonversi setiap karakter teks menjadi representasi binary 8-bit (0 dan 1).</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="alert" aria-live="polite">
+        <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="toastMessage">Copied to clipboard!</span>
+    </div>
+
+    <script>
+        // ============================================
+        // State & Configuration
+        // ============================================
+        const methodInfo = {
+            binary: {
+                title: 'Binary Encoding',
+                desc: 'Mengkonversi setiap karakter teks menjadi representasi binary 8-bit (0 dan 1). Setiap byte dipisahkan dengan spasi.',
+                canDecode: true
+            },
+            hex: {
+                title: 'Hexadecimal Encoding',
+                desc: 'Mengkonversi setiap karakter menjadi representasi heksadesimal (0-9, A-F). Format: byte per byte.',
+                canDecode: true
+            },
+            ascii: {
+                title: 'ASCII Code',
+                desc: 'Menampilkan kode ASCII desimal untuk setiap karakter. Karakter non-ASCII ditampilkan sebagai kode Unicode.',
+                canDecode: true
+            },
+            unicode: {
+                title: 'Unicode Code Points',
+                desc: 'Menampilkan kode Unicode (U+XXXX) untuk setiap karakter, mendukung semua karakter termasuk emoji.',
+                canDecode: true
+            },
+            base64: {
+                title: 'Base64 Encoding',
+                desc: 'Mengenkripsi teks menjadi format Base64, umum digunakan untuk transfer data biner melalui medium text-only.',
+                canDecode: true
+            },
+            url: {
+                title: 'URL Encoding',
+                desc: 'Mengenkripsi karakter khusus menjadi format %XX untuk penggunaan dalam URL. Berguna untuk encoding parameter URL.',
+                canDecode: true
+            },
+            html: {
+                title: 'HTML Entity Encoding',
+                desc: 'Mengkonversi karakter khusus menjadi entity HTML (&#xxx; atau &entity;) untuk keamanan dalam dokumen HTML.',
+                canDecode: true
+            },
+            caesar: {
+                title: 'Caesar Cipher',
+                desc: 'Cipher substitusi klasik yang menggeser setiap huruf sesuai jumlah shift. Gunakan kontrol shift untuk mengatur pergeseran.',
+                canDecode: true
+            },
+            rot13: {
+                title: 'ROT13 Cipher',
+                desc: 'Varian Caesar cipher dengan shift tetap 13 posisi. Encode dan decode menggunakan fungsi yang sama.',
+                canDecode: true
+            },
+            reverse: {
+                title: 'Reverse Text',
+                desc: 'Membalik urutan karakter dalam teks. Encode dan decode menghasilkan hasil yang sama.',
+                canDecode: true
+            },
+            sha256: {
+                title: 'SHA-256 Hash',
+                desc: 'Fungsi hash satu arah yang menghasilkan output 256-bit (64 karakter heksadesimal). Tidak dapat di-decode.',
+                canDecode: false
+            },
+            sha1: {
+                title: 'SHA-1 Hash',
+                desc: 'Fungsi hash satu arah yang menghasilkan output 160-bit (40 karakter heksadesimal). Tidak dapat di-decode.',
+                canDecode: false
+            }
+        };
+
+        // ============================================
+        // DOM Elements
+        // ============================================
+        const inputText = document.getElementById('inputText');
+        const outputText = document.getElementById('outputText');
+        const encodingMethod = document.getElementById('encodingMethod');
+        const charCount = document.getElementById('charCount');
+        const caesarControl = document.getElementById('caesarControl');
+        const shiftAmount = document.getElementById('shiftAmount');
+        const onewayNotice = document.getElementById('onewayNotice');
+        const decodeBtn = document.getElementById('decodeBtn');
+        const methodTitle = document.getElementById('methodTitle');
+        const methodDesc = document.getElementById('methodDesc');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // ============================================
+        // Utility Functions
+        // ============================================
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        function updateCharCount() {
+            const count = outputText.value.length;
+            charCount.textContent = `${count.toLocaleString()} character${count !== 1 ? 's' : ''}`;
+        }
+
+        function updateMethodInfo() {
+            const method = encodingMethod.value;
+            const info = methodInfo[method];
+            
+            methodTitle.textContent = info.title;
+            methodDesc.textContent = info.desc;
+            
+            // Show/hide Caesar controls
+            caesarControl.style.display = method === 'caesar' ? 'flex' : 'none';
+            
+            // Show/hide one-way notice
+            onewayNotice.style.display = info.canDecode ? 'none' : 'flex';
+            
+            // Enable/disable decode button
+            decodeBtn.disabled = !info.canDecode;
+            decodeBtn.style.opacity = info.canDecode ? '1' : '0.5';
+            decodeBtn.style.cursor = info.canDecode ? 'pointer' : 'not-allowed';
+        }
+
+        function adjustShift(delta) {
+            let current = parseInt(shiftAmount.value) || 3;
+            current = Math.max(1, Math.min(25, current + delta));
+            shiftAmount.value = current;
+        }
+
+        // ============================================
+        // Encoding Functions
+        // ============================================
+        
+        // Binary Encoding
+        function encodeBinary(text) {
+            return text.split('').map(char => {
+                const code = char.charCodeAt(0);
+                return code.toString(2).padStart(8, '0');
+            }).join(' ');
+        }
+
+        function decodeBinary(text) {
+            const bytes = text.trim().split(/\s+/);
+            return bytes.map(byte => {
+                const code = parseInt(byte, 2);
+                return String.fromCharCode(code);
+            }).join('');
+        }
+
+        // Hexadecimal Encoding
+        function encodeHex(text) {
+            return text.split('').map(char => {
+                const code = char.charCodeAt(0);
+                return code.toString(16).toUpperCase().padStart(2, '0');
+            }).join(' ');
+        }
+
+        function decodeHex(text) {
+            const bytes = text.trim().split(/\s+/);
+            return bytes.map(byte => {
+                const code = parseInt(byte, 16);
+                return String.fromCharCode(code);
+            }).join('');
+        }
+
+        // ASCII Encoding
+        function encodeAscii(text) {
+            return text.split('').map(char => {
+                return char.charCodeAt(0);
+            }).join(' ');
+        }
+
+        function decodeAscii(text) {
+            const codes = text.trim().split(/\s+/);
+            return codes.map(code => {
+                return String.fromCharCode(parseInt(code, 10));
+            }).join('');
+        }
+
+        // Unicode Encoding
+        function encodeUnicode(text) {
+            return text.split('').map(char => {
+                const code = char.codePointAt(0);
+                return 'U+' + code.toString(16).toUpperCase().padStart(4, '0');
+            }).join(' ');
+        }
+
+        function decodeUnicode(text) {
+            const codes = text.trim().split(/\s+/);
+            return codes.map(code => {
+                const hex = code.replace(/^U\+/i, '');
+                return String.fromCodePoint(parseInt(hex, 16));
+            }).join('');
+        }
+
+        // Base64 Encoding
+        function encodeBase64(text) {
+            try {
+                return btoa(unescape(encodeURIComponent(text)));
+            } catch (e) {
+                return btoa(text);
+            }
+        }
+
+        function decodeBase64(text) {
+            try {
+                return decodeURIComponent(escape(atob(text.trim())));
+            } catch (e) {
+                try {
+                    return atob(text.trim());
+                } catch (err) {
+                    throw new Error('Invalid Base64 string');
+                }
+            }
+        }
+
+        // URL Encoding
+        function encodeUrl(text) {
+            return encodeURIComponent(text);
+        }
+
+        function decodeUrl(text) {
+            return decodeURIComponent(text);
+        }
+
+        // HTML Entity Encoding
+        function encodeHtml(text) {
+            const htmlEntities = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            };
+            
+            return text.split('').map(char => {
+                if (htmlEntities[char]) {
+                    return htmlEntities[char];
+                }
+                const code = char.charCodeAt(0);
+                if (code > 127) {
+                    return `&#${code};`;
+                }
+                return char;
+            }).join('');
+        }
+
+        function decodeHtml(text) {
+            const doc = new DOMParser().parseFromString(text, 'text/html');
+            return doc.documentElement.textContent || '';
+        }
+
+        // Caesar Cipher
+        function caesarShift(text, shift, decode = false) {
+            if (decode) {
+                shift = 26 - shift;
+            }
+            
+            return text.split('').map(char => {
+                const code = char.charCodeAt(0);
+                
+                // Uppercase letters
+                if (code >= 65 && code <= 90) {
+                    return String.fromCharCode(((code - 65 + shift) % 26) + 65);
+                }
+                // Lowercase letters
+                if (code >= 97 && code <= 122) {
+                    return String.fromCharCode(((code - 97 + shift) % 26) + 97);
+                }
+                // Non-alphabetic characters
+                return char;
+            }).join('');
+        }
+
+        // ROT13
+        function rot13(text) {
+            return caesarShift(text, 13);
+        }
+
+        // Reverse Text
+        function reverseText(text) {
+            return text.split('').reverse().join('');
+        }
+
+        // SHA-256 Hash
+        async function sha256(text) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(text);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // SHA-1 Hash
+        async function sha1(text) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(text);
+            const hashBuffer = await crypto.subtle.digest('SHA-1', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // ============================================
+        // Main Functions
+        // ============================================
+        async function encodeText() {
+            const text = inputText.value;
+            
+            if (!text) {
+                showToast('Please enter text to encode');
+                inputText.focus();
+                return;
+            }
+            
+            const method = encodingMethod.value;
+            let result;
+            
+            try {
+                switch (method) {
+                    case 'binary':
+                        result = encodeBinary(text);
+                        break;
+                    case 'hex':
+                        result = encodeHex(text);
+                        break;
+                    case 'ascii':
+                        result = encodeAscii(text);
+                        break;
+                    case 'unicode':
+                        result = encodeUnicode(text);
+                        break;
+                    case 'base64':
+                        result = encodeBase64(text);
+                        break;
+                    case 'url':
+                        result = encodeUrl(text);
+                        break;
+                    case 'html':
+                        result = encodeHtml(text);
+                        break;
+                    case 'caesar':
+                        const shift = parseInt(shiftAmount.value) || 3;
+                        result = caesarShift(text, shift);
+                        break;
+                    case 'rot13':
+                        result = rot13(text);
+                        break;
+                    case 'reverse':
+                        result = reverseText(text);
+                        break;
+                    case 'sha256':
+                        result = await sha256(text);
+                        break;
+                    case 'sha1':
+                        result = await sha1(text);
+                        break;
+                    default:
+                        result = 'Unknown method';
+                }
+                
+                outputText.value = result;
+                updateCharCount();
+                showToast('Encoded successfully!');
+            } catch (error) {
+                outputText.value = `Error: ${error.message}`;
+                showToast('Encoding failed');
+            }
+        }
+
+        async function decodeText() {
+            const text = inputText.value;
+            const method = encodingMethod.value;
+            
+            if (!text) {
+                showToast('Please enter text to decode');
+                inputText.focus();
+                return;
+            }
+            
+            if (!methodInfo[method].canDecode) {
+                showToast('This method cannot be decoded');
+                return;
+            }
+            
+            let result;
+            
+            try {
+                switch (method) {
+                    case 'binary':
+                        result = decodeBinary(text);
+                        break;
+                    case 'hex':
+                        result = decodeHex(text);
+                        break;
+                    case 'ascii':
+                        result = decodeAscii(text);
+                        break;
+                    case 'unicode':
+                        result = decodeUnicode(text);
+                        break;
+                    case 'base64':
+                        result = decodeBase64(text);
+                        break;
+                    case 'url':
+                        result = decodeUrl(text);
+                        break;
+                    case 'html':
+                        result = decodeHtml(text);
+                        break;
+                    case 'caesar':
+                        const shift = parseInt(shiftAmount.value) || 3;
+                        result = caesarShift(text, shift, true);
+                        break;
+                    case 'rot13':
+                        result = rot13(text); // ROT13 is self-inverse
+                        break;
+                    case 'reverse':
+                        result = reverseText(text);
+                        break;
+                    default:
+                        result = 'Unknown method';
+                }
+                
+                outputText.value = result;
+                updateCharCount();
+                showToast('Decoded successfully!');
+            } catch (error) {
+                outputText.value = `Error: ${error.message}`;
+                showToast('Decoding failed');
+            }
+        }
+
+        function copyOutput() {
+            const text = outputText.value;
+            
+            if (!text) {
+                showToast('Nothing to copy');
+                return;
+            }
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copied to clipboard!');
+            }).catch(() => {
+                // Fallback for older browsers
+                outputText.select();
+                document.execCommand('copy');
+                showToast('Copied to clipboard!');
+            });
+        }
+
+        function swapTexts() {
+            const temp = inputText.value;
+            inputText.value = outputText.value;
+            outputText.value = temp;
+            updateCharCount();
+            showToast('Texts swapped!');
+        }
+
+        function clearAll() {
+            inputText.value = '';
+            outputText.value = '';
+            updateCharCount();
+            showToast('Cleared!');
+            inputText.focus();
+        }
+
+        // ============================================
+        // Event Listeners
+        // ============================================
+        encodingMethod.addEventListener('change', updateMethodInfo);
+        
+        outputText.addEventListener('input', updateCharCount);
+
+        // Auto-resize textareas
+        inputText.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 400) + 'px';
+        });
+
+        outputText.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 400) + 'px';
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + Enter to encode
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                encodeText();
+            }
+            // Ctrl/Cmd + Shift + Enter to decode
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
+                e.preventDefault();
+                decodeText();
+            }
+        });
+
+        // Initialize
+        updateMethodInfo();
+        updateCharCount();
+    </script>
+</body>
+</html>
